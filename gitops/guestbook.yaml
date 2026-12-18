@@ -1,0 +1,55 @@
+# Guestbook demo applications. Only dev (vc2) is enabled for now; staging (vc1)
+# and prod (cluster-01) are added as generator elements once their values file
+# and AppProject destination are approved.
+apiVersion: argoproj.io/v1alpha1
+kind: ApplicationSet
+metadata:
+  name: guestbook
+  namespace: argocd
+spec:
+  goTemplate: true
+  goTemplateOptions: [missingkey=error]
+  generators:
+    - list:
+        elements:
+          - stage: dev
+            cluster: vc2
+  syncPolicy:
+    applicationsSync: create-update
+    preserveResourcesOnDeletion: true
+  template:
+    metadata:
+      name: 'guestbook-{{ .stage }}'
+      namespace: argocd
+      labels:
+        app.kubernetes.io/part-of: guestbook
+    spec:
+      project: guestbook
+      sources:
+        - repoURL: git@github.com:vozzy/guestbook.git
+          targetRevision: HEAD
+          path: chart
+          helm:
+            releaseName: guestbook
+            valueFiles:
+              - $values/values/guestbook/{{ .stage }}.yaml
+        - repoURL: git@github.com:vozzy/platform-data.git
+          targetRevision: HEAD
+          ref: values
+      destination:
+        name: '{{ .cluster }}'
+        namespace: guestbook
+      syncPolicy:
+        automated:
+          prune: false
+          selfHeal: true
+          allowEmpty: false
+        retry:
+          limit: -1
+          backoff:
+            duration: 10s
+            factor: 2
+            maxDuration: 3m
+        syncOptions:
+          - CreateNamespace=true
+          - ServerSideApply=true
