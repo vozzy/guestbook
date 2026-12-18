@@ -1,0 +1,12 @@
+# Kargo Project namespace. Kargo's Project webhook refuses to initialise a
+# Project whose namespace already exists without the project label, so the
+# namespace is declared here (labelled) rather than left to CreateNamespace.
+# Sync waves: namespace first, then the Project CR, then the namespaced Kargo CRs.
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: guestbook-pipeline
+  labels:
+    kargo.akuity.io/project: "true"
+  annotations:
+    argocd.argoproj.io/sync-wave: "-2"

@@ -5,3 +5,5 @@ apiVersion: kargo.akuity.io/v1alpha1
 kind: Project
 metadata:
   name: guestbook-pipeline
+  annotations:
+    argocd.argoproj.io/sync-wave: "-1"
