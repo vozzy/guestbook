@@ -1,0 +1,7 @@
+# Kargo Project. The Project name is also the Kargo namespace on cluster-01;
+# it is deliberately not "guestbook" because prod's workload namespace on
+# cluster-01 is guestbook.
+apiVersion: kargo.akuity.io/v1alpha1
+kind: Project
+metadata:
+  name: guestbook-pipeline

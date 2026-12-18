@@ -1,0 +1,32 @@
+# Reconciles the Kargo pipeline objects (Project, Warehouse, PromotionTask, Stages)
+# for the guestbook demo into namespace guestbook-pipeline on cluster-01.
+# Kargo's own controller is installed separately (infra); this Application only
+# applies the CRs. The Git credential Secret is delivered out of band.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: guestbook-pipeline
+  namespace: argocd
+spec:
+  project: guestbook
+  source:
+    repoURL: git@github.com:vozzy/guestbook.git
+    targetRevision: HEAD
+    path: kargo
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: guestbook-pipeline
+  syncPolicy:
+    automated:
+      prune: false
+      selfHeal: true
+      allowEmpty: false
+    retry:
+      limit: -1
+      backoff:
+        duration: 10s
+        factor: 2
+        maxDuration: 3m
+    syncOptions:
+      - CreateNamespace=true
+      - ServerSideApply=true

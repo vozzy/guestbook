@@ -1,0 +1,74 @@
+# Shared promotion process: update image.tag in the stage's Helm values file in
+# platform-data (on main), commit, push, and tell Argo CD to sync.
+#
+# Kargo's git steps use HTTPS + a token credential (SSH URLs are deprecated in
+# Kargo 1.10+). The git credential Secret lives out of band in namespace
+# guestbook-pipeline, labelled kargo.akuity.io/cred-type: git, repoURL
+# https://github.com/vozzy/platform-data.git.
+#
+# argocd-update must name the Application source's repoURL exactly as declared
+# in the Application (git@github.com:vozzy/platform-data.git), not the HTTPS
+# clone URL.
+apiVersion: kargo.akuity.io/v1alpha1
+kind: PromotionTask
+metadata:
+  name: guestbook-promote
+  namespace: guestbook-pipeline
+spec:
+  vars:
+    - name: gitRepo
+      value: https://github.com/vozzy/platform-data.git
+    - name: argocdSourceRepo
+      value: git@github.com:vozzy/platform-data.git
+    - name: imageRepo
+      value: ghcr.io/akuity/guestbook
+  steps:
+    - uses: git-clone
+      config:
+        repoURL: ${{ vars.gitRepo }}
+        checkout:
+          - branch: main
+            path: ./src
+
+    # Update the tag in place when the stage's values.yaml already exists.
+    # On a stage's first promotion the file is missing: the step errors, is
+    # allowed to continue, and file-write below seeds it instead.
+    - uses: yaml-update
+      as: update-values
+      continueOnError: true
+      config:
+        path: ./src/values/guestbook/${{ ctx.stage }}/values.yaml
+        updates:
+          - key: image.tag
+            value: ${{ imageFrom(vars.imageRepo).Tag }}
+
+    - uses: file-write
+      if: ${{ status('update-values') != 'Succeeded' }}
+      config:
+        path: ./src/values/guestbook/${{ ctx.stage }}/values.yaml
+        overwrite: true
+        permissions: "0644"
+        contents: |
+          # Guestbook demo — ${{ ctx.stage }} stage overrides.
+          # Created by Kargo on first promotion; any chart value may be
+          # overridden here. image.tag is updated by Kargo on later promotions.
+          image:
+            tag: ${{ imageFrom(vars.imageRepo).Tag }}
+
+    - uses: git-commit
+      as: commit
+      config:
+        path: ./src
+        message: "${{ ctx.stage }}: guestbook ${{ imageFrom(vars.imageRepo).Tag }}"
+
+    - uses: git-push
+      config:
+        path: ./src
+
+    - uses: argocd-update
+      config:
+        apps:
+          - name: guestbook-${{ ctx.stage }}
+            sources:
+              - repoURL: ${{ vars.argocdSourceRepo }}
+                desiredRevision: ${{ task.outputs.commit.commit }}

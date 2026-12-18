@@ -1,0 +1,13 @@
+# Watches the public guestbook image for new semver tags.
+# ^0.0 admits v0.0.1 and v0.0.2 (note: ^0.0.1 would match only 0.0.1).
+apiVersion: kargo.akuity.io/v1alpha1
+kind: Warehouse
+metadata:
+  name: guestbook
+  namespace: guestbook-pipeline
+spec:
+  subscriptions:
+    - image:
+        repoURL: ghcr.io/akuity/guestbook
+        constraint: ^0.0
+        discoveryLimit: 10

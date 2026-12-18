@@ -1,6 +1,8 @@
-# Guestbook demo applications. Only dev (vc2) is enabled for now; staging (vc1)
-# and prod (cluster-01) are added as generator elements once their values file
-# and AppProject destination are approved.
+# Guestbook demo applications: one per stage. dev deploys to vCluster vc2,
+# staging to vc1, prod to cluster-01. Each stage's Helm values are
+# platform-data values/guestbook/common.yaml plus values/guestbook/<stage>/values.yaml
+# (Kargo writes the stage values.yaml on promotion; until then Argo has no
+# values file for that stage and deploys nothing).
 apiVersion: argoproj.io/v1alpha1
 kind: ApplicationSet
 metadata:
@@ -14,6 +16,10 @@ spec:
         elements:
           - stage: dev
             cluster: vc2
+          - stage: staging
+            cluster: vc1
+          - stage: prod
+            cluster: cluster-01
   syncPolicy:
     applicationsSync: create-update
     preserveResourcesOnDeletion: true
@@ -21,6 +27,8 @@ spec:
     metadata:
       name: 'guestbook-{{ .stage }}'
       namespace: argocd
+      annotations:
+        kargo.akuity.io/authorized-stage: 'guestbook-pipeline:{{ .stage }}'
       labels:
         app.kubernetes.io/part-of: guestbook
     spec:
@@ -32,7 +40,8 @@ spec:
           helm:
             releaseName: guestbook
             valueFiles:
-              - $values/values/guestbook/{{ .stage }}.yaml
+              - $values/values/guestbook/common.yaml
+              - $values/values/guestbook/{{ .stage }}/values.yaml
         - repoURL: git@github.com:vozzy/platform-data.git
           targetRevision: HEAD
           ref: values
