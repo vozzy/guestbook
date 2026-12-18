@@ -70,5 +70,9 @@ spec:
         apps:
           - name: guestbook-${{ ctx.stage }}
             sources:
+              # repoURL must match the Application source exactly. No
+              # desiredRevision: all stages share platform-data main, so every
+              # stage's promotion commit moves HEAD and would make the other
+              # stages' recorded desired revisions stale (Kargo would call them
+              # unhealthy even though the app is Synced/Healthy).
               - repoURL: ${{ vars.argocdSourceRepo }}
-                desiredRevision: ${{ task.outputs.commit.commit }}
