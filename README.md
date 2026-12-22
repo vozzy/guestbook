@@ -30,18 +30,13 @@ kargo/            Kargo objects: Project, Warehouse, PromotionTask, Stages
 
 | Stage | Cluster | Namespace | Values (platform-data) | Deployed by |
 |---|---|---|---|---|
-| dev | vc2 (vCluster) | guestbook | `values/guestbook/dev/values.yaml` | Kargo promotion |
-| staging | vc1 (vCluster) | guestbook | `values/guestbook/staging/values.yaml` | Kargo promotion |
 | prod | cluster-01 | guestbook | `values/guestbook/prod/values.yaml` | Kargo promotion |
 
-Argo Applications for all three stages are generated up front by the
-ApplicationSet, but only dev has a values file initially. For staging and prod
-`values.yaml` does not exist until Kargo's first promotion to that stage creates
-it, so Argo reports a missing-values error and deploys nothing — the empty
-pipeline targets. Values are plain Helm values files: any chart value may be
-overridden in `values/guestbook/<stage>/values.yaml`, merged over
-`values/guestbook/common.yaml`. Kargo only updates `image.tag` in that file —
-in place once it exists, seeding it on the first promotion.
+The dev (vc2) and staging (vc1) Applications and Kargo stages were deleted on
+2026-12-22 when both virtual clusters were removed. Only prod remains. Values
+are plain Helm values files: `values/guestbook/prod/values.yaml` is merged over
+`values/guestbook/common.yaml`. Kargo only updates `image.tag` in the prod file
+— in place once it exists, seeding it on the first promotion.
 
 ## Kargo pipeline
 
@@ -49,8 +44,8 @@ in place once it exists, seeding it on the first promotion.
   `guestbook`, which prod uses), reconciled declaratively by the
   `guestbook-pipeline` Argo Application (`gitops/kargo-app.yaml`) from `kargo/`.
 - Warehouse `guestbook` watches `ghcr.io/akuity/guestbook`, constraint `^0.0`.
-- Stages: `dev` requests Freight directly from the Warehouse; `staging` from
-  `dev`; `prod` from `staging`.
+- Stage: `prod` is the only stage and requests Freight directly from the
+  Warehouse.
 - PromotionTask `guestbook-promote`: clone `platform-data` `main` over HTTPS →
   update/create `values/guestbook/<stage>/values.yaml` `image.tag` from the
   Freight → commit → push → `argocd-update` Application `guestbook-<stage>`.
@@ -62,9 +57,9 @@ in place once it exists, seeding it on the first promotion.
 
 ## Deployment order
 
-1. `argocd` — AppProject destinations for vc1, cluster-01 and `guestbook-pipeline`.
-2. `platform-data` — `values/guestbook/common.yaml` and `values/guestbook/dev/values.yaml`.
+1. `argocd` — AppProject destinations for cluster-01 and `guestbook-pipeline`.
+2. `platform-data` — `values/guestbook/common.yaml` and `values/guestbook/prod/values.yaml`.
 3. this repo — push `main`.
 4. Create the Kargo git-credential Secret once the `guestbook-pipeline`
    namespace exists (after Argo syncs `gitops/kargo-app.yaml`).
-5. Promote Freight `v0.0.1` in the Kargo UI: dev → staging → prod.
+5. Promote Freight `v0.0.1` in the Kargo UI to prod.

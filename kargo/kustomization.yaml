@@ -1,4 +1,4 @@
-# Kargo pipeline for the guestbook demo: dev (vc2) -> staging (vc1) -> prod (cluster-01).
+# Kargo pipeline for the guestbook demo: prod (cluster-01) only.
 # Kargo CRs are reconciled by the guestbook-pipeline Argo Application (gitops/kargo-app.yaml).
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization

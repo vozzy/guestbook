@@ -1,8 +1,7 @@
-# Guestbook demo applications: one per stage. dev deploys to vCluster vc2,
-# staging to vc1, prod to cluster-01. Each stage's Helm values are
-# platform-data values/guestbook/common.yaml plus values/guestbook/<stage>/values.yaml
-# (Kargo writes the stage values.yaml on promotion; until then Argo has no
-# values file for that stage and deploys nothing).
+# Guestbook demo application (prod on cluster-01). The dev (vc2) and staging
+# (vc1) Applications were removed on 2026-12-22 with the vClusters. Helm
+# values are platform-data values/guestbook/common.yaml plus
+# values/guestbook/prod/values.yaml.
 apiVersion: argoproj.io/v1alpha1
 kind: ApplicationSet
 metadata:
@@ -14,10 +13,6 @@ spec:
   generators:
     - list:
         elements:
-          - stage: dev
-            cluster: vc2
-          - stage: staging
-            cluster: vc1
           - stage: prod
             cluster: cluster-01
   syncPolicy:
